@@ -35,6 +35,8 @@ data class Candidate(
     val frequency: Int,
     val rssi: Int,
     val score: Int,
+    /** Set when 2.4 GHz is held back because a 5/6 GHz link is usable. */
+    val fallbackOnly: Boolean = false,
 ) {
     val band: Band get() = Band.of(frequency)
 }
@@ -51,6 +53,8 @@ data class Evaluation(
     val currentScore: Int?,
     /** Best candidate per saved network, strongest first (excludes the current SSID). */
     val candidates: List<Candidate>,
+    /** The network the policy would move to if a switch were warranted, or null. */
+    val best: Candidate? = null,
 )
 
 fun score(settings: EngineSettings, frequency: Int, rssi: Int): Int {
@@ -129,10 +133,11 @@ class Engine(var settings: EngineSettings = EngineSettings()) {
         } else list
         val upgrade = settings.preferHighBand && curBand == Band.GHZ_2_4 && usableHigh.isNotEmpty()
         val best = if (upgrade) usableHigh.first() else eligible.firstOrNull()
+        val shown = if (eligible.size < list.size) list.map { if (it in eligible) it else it.copy(fallbackOnly = true) } else list
 
         fun stay(reason: String, resetPending: Boolean = true): Evaluation {
             if (resetPending) { pendingTarget = null; pendingCount = 0 }
-            return Evaluation(Decision.Stay(reason), currentScore, list)
+            return Evaluation(Decision.Stay(reason), currentScore, shown, best)
         }
 
         if (!status.enabled) return stay("Wi-Fi is off")
@@ -143,7 +148,7 @@ class Engine(var settings: EngineSettings = EngineSettings()) {
         }
 
         if (unvalidatedSince != null && now - unvalidatedSince >= settings.unvalidatedGraceMs) {
-            return Evaluation(Decision.Switch(best, "Current Wi-Fi has no internet"), currentScore, list)
+            return Evaluation(Decision.Switch(best, "Current Wi-Fi has no internet"), currentScore, shown, best)
         }
         if (passive) return stay("Screen off; only switching if internet is lost")
 
@@ -159,7 +164,8 @@ class Engine(var settings: EngineSettings = EngineSettings()) {
         return Evaluation(
             Decision.Switch(best, why),
             currentScore,
-            list,
+            shown,
+            best,
         )
     }
 

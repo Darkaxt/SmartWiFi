@@ -137,7 +137,11 @@ private fun Screen(prefs: Prefs) {
                     state.candidates.forEach {
                         Row {
                             Text(it.ssid, Modifier.weight(1f))
-                            Text("${it.band.label}  ${it.rssi} dBm  →  ${it.score}", fontFamily = FontFamily.Monospace)
+                            Text(
+                                if (it.fallbackOnly) "${it.band.label}  ${it.rssi} dBm  fallback"
+                                else "${it.band.label}  ${it.rssi} dBm  →  ${it.score}",
+                                fontFamily = FontFamily.Monospace,
+                            )
                         }
                     }
                 }

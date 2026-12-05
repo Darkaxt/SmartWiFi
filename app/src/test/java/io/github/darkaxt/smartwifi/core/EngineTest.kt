@@ -94,6 +94,18 @@ class EngineTest {
         val status = connected("GL-5G", 63, 5220, -64)
         val scans = listOf(bss("GL", 2422, -45), bss("DIGIFIBRA-skt2", 2442, -50))
         repeat(4) { assertTrue(e.evaluate(it * 10_000L, status, scans, saved, null).decision is Decision.Stay) }
+        // Status line and UI must not present the held-back 2.4 GHz networks as the best alternative.
+        val eval = e.evaluate(50_000, status, scans, saved, null)
+        assertEquals(null, eval.best)
+        assertTrue(eval.candidates.isNotEmpty() && eval.candidates.all { it.fallbackOnly })
+    }
+
+    @Test fun fallBackCandidatesAreNotMarkedWhenNoHighBandIsUsable() {
+        val e = Engine()
+        val status = connected("GL-5G", 63, 5220, -79)
+        val eval = e.evaluate(0, status, listOf(bss("GL", 2422, -50)), saved, null)
+        assertEquals(64, eval.best?.networkId)
+        assertTrue(eval.candidates.none { it.fallbackOnly })
     }
 
     @Test fun fallsBackTo24GhzWhenNoHighBandIsUsable() {

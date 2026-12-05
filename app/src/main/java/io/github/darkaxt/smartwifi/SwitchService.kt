@@ -176,7 +176,7 @@ class SwitchService : Service() {
 
         if (t - lastHeartbeatAt >= HEARTBEAT_MS) {
             lastHeartbeatAt = t
-            val best = eval.candidates.firstOrNull()?.let { "${it.ssid} ${it.band.label} ${it.rssi} dBm score ${it.score}" } ?: "none"
+            val best = eval.best?.let { "${it.ssid} ${it.band.label} ${it.rssi} dBm score ${it.score}" } ?: "none"
             val where = if (status.connected) "${status.ssid} ${status.frequency?.let { Band.of(it).label }} ${status.rssi} dBm score ${eval.currentScore}" else "not connected"
             StateHub.log("Status: $where; best alternative: $best; saved networks: ${saved.size}")
         }
@@ -273,7 +273,7 @@ class SwitchService : Service() {
         writer.println("settings=${engine.settings}")
         writer.println("savedNetworks=${saved.size} penalized=${engine.penalizedIds(now())} verify=$verify")
         writer.println("candidates:")
-        s.candidates.forEach { writer.println("  ${it.score}\t${it.rssi}\t${it.band.label}\t#${it.networkId}\t${it.ssid}\t${it.bssid}") }
+        s.candidates.forEach { writer.println("  ${it.score}\t${it.rssi}\t${it.band.label}\t#${it.networkId}\t${it.ssid}\t${it.bssid}${if (it.fallbackOnly) "\tfallback only" else ""}") }
         writer.println("events:")
         s.events.forEach { writer.println("  $it") }
     }
